@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dean's Top Eats — Orange County</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --surface2: #f3f2ee;
+    --border: rgba(0,0,0,0.10);
+    --border-med: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text-muted: #6b6b66;
+    --text-faint: #9c9c95;
+    --amber-bg: #FAEEDA;
+    --amber-text: #B87515;
+    --teal-bg: #E1F5EE;
+    --teal-text: #085041;
+    --purple-bg: #EEEDFE;
+    --purple-text: #3C3489;
+    --green-bg: #EAF3DE;
+    --green-text: #27500A;
+    --coral-bg: #FAECE7;
+    --coral-text: #712B13;
+    --gold-bg: #FAEEDA;
+    --gold-text: #633806;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 20px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131312;
+      --surface: #1e1e1c;
+      --surface2: #272724;
+      --border: rgba(255,255,255,0.10);
+      --border-med: rgba(255,255,255,0.18);
+      --text: #f0efe9;
+      --text-muted: #9c9b94;
+      --text-faint: #6b6a64;
+      --amber-bg: #2e2208;
+      --amber-text: #f0a832;
+      --teal-bg: #04221a;
+      --teal-text: #4ecfa0;
+      --purple-bg: #1a1840;
+      --purple-text: #a49ef5;
+      --green-bg: #0f2204;
+      --green-text: #82c94b;
+      --coral-bg: #2e0e06;
+      --coral-text: #f09a70;
+      --gold-bg: #2e1a04;
+      --gold-text: #e0a050;
+    }
+  }
+
+  html { font-size: 16px; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+  }
+
+  /* HEADER */
+  .header {
+    border-bottom: 0.5px solid var(--border-med);
+    padding-bottom: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  .title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 700;
+    line-height: 1.12;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+
+  .subtitle {
+    font-size: 15px;
+    color: var(--text-muted);
+    font-weight: 300;
+    line-height: 1.6;
+    max-width: 560px;
+  }
+
+  .meta {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .meta-item {
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+
+  .meta-dot { color: var(--border-med); }
+
+  /* FILTERS */
+  .filter-bar {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-bottom: 1.75rem;
+  }
+
+  .fbtn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border-med);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1;
+  }
+
+  .fbtn:hover { background: var(--surface2); color: var(--text); }
+  .fbtn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  /* MAP */
+  .map-wrap {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 0.5px solid var(--border);
+    margin-bottom: 2rem;
+    height: 380px;
+  }
+
+  #map { width: 100%; height: 100%; }
+
+  /* COUNT */
+  .count { font-size: 12px; color: var(--text-faint); margin-bottom: 1rem; }
+
+  /* GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.15rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .card:hover { border-color: var(--border-med); background: var(--surface2); }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 5px;
+  }
+
+  .card-name {
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.3;
+    color: var(--text);
+    flex: 1;
+    margin-right: 8px;
+  }
+
+  .card-rating {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--amber-text);
+    background: var(--amber-bg);
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .card-cuisine {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--text-faint);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .card-location {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .card-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.45;
+    margin-bottom: 8px;
+  }
+
+  .card-hours {
+    font-size: 12px;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  .tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 500;
+  }
+
+  .tp1 { background: var(--green-bg); color: var(--green-text); }
+  .tp2 { background: var(--gold-bg); color: var(--gold-text); }
+  .tp3 { background: var(--coral-bg); color: var(--coral-text); }
+  .tv  { background: var(--purple-bg); color: var(--purple-text); }
+  .to  { background: var(--teal-bg); color: var(--teal-text); }
+
+  .no-results {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-faint);
+    font-size: 14px;
+  }
+
+  /* FOOTER */
+  .footer {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 0.5px solid var(--border);
+    font-size: 12px;
+    color: var(--text-faint);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: gap;
+    gap: 8px;
+  }
+
+  /* Leaflet popup override */
+  .leaflet-popup-content-wrapper {
+    border-radius: 10px !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15) !important;
+    font-family: 'DM Sans', sans-serif !important;
+  }
+  .leaflet-popup-content { margin: 12px 14px !important; }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <header class="header">
+    <p class="eyebrow">Dean's Guide &middot; Orange County</p>
+    <h1 class="title">The 34 Best Restaurants in OC</h1>
+    <p class="subtitle">A personal edit of the places worth driving for — spanning Thai, Korean BBQ, French, Vietnamese, Cuban, omakase, tacos, and everything in between.</p>
+    <div class="meta">
+      <span class="meta-item">34 restaurants</span>
+      <span class="meta-item meta-dot">&middot;</span>
+      <span class="meta-item">Dana Point &rarr; Anaheim &rarr; Garden Grove &rarr; Corona del Mar</span>
+    </div>
+  </header>
+
+  <div class="filter-bar" id="fb">
+    <button class="fbtn active" data-filter="all">All 34</button>
+    <button class="fbtn" data-filter="thai">Thai</button>
+    <button class="fbtn" data-filter="korean">Korean</button>
+    <button class="fbtn" data-filter="japanese">Japanese</button>
+    <button class="fbtn" data-filter="vietnamese">Vietnamese</button>
+    <button class="fbtn" data-filter="pizza">Pizza</button>
+    <button class="fbtn" data-filter="splurge">Splurge</button>
+    <button class="fbtn" data-filter="casual">Casual Eats</button>
+    <button class="fbtn" data-filter="date">Date Night</button>
+  </div>
+
+  <div class="map-wrap">
+    <div id="map"></div>
+  </div>
+
+  <p class="count" id="count">Showing all 34 spots</p>
+  <div class="grid" id="grid"></div>
+
+  <footer class="footer">
+    <span>Dean's Top Eats &mdash; Orange County</span>
+    <span>Click any card to fly to it on the map</span>
+  </footer>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const R = [
+  {id:1,  name:"Manaao",               cuisine:"Thai Comfort Food",          location:"Tustin",            lat:33.7395, lng:-117.8201, rating:4.3, price:2, tags:["thai","casual","date"],      note:"Best crab fried rice in OC. Khao soi that'll haunt you.",                                                   hours:"Closes 9pm (Tue closed)"},
+  {id:2,  name:"Truly Pizza",           cuisine:"Artisan Pizza",              location:"Dana Point",         lat:33.4653, lng:-117.7040, rating:4.3, price:1, tags:["pizza","casual"],             note:"Square slices with legendary crust. Get the sweet & spicy.",                                               hours:"Closes 8–9pm (Tue closed)"},
+  {id:3,  name:"Harper Barbecue",       cuisine:"Smoked BBQ",                 location:"Costa Mesa",         lat:33.6379, lng:-117.9204, rating:4.4, price:2, tags:["casual"],                     note:"Thu–Sun only. Beef cheek and chili are the moves.",                                                         hours:"Thu–Sun 11am–9pm"},
+  {id:4,  name:"A&J",                   cuisine:"Taiwanese",                  location:"Irvine",             lat:33.6881, lng:-117.7715, rating:4.4, price:1, tags:["casual"],                     note:"The pork chop rice and thousand-layer pancake are why OC exists.",                                          hours:"11:30am–9pm daily"},
+  {id:5,  name:"Nep Cafe",              cuisine:"Vietnamese Fusion",          location:"Irvine",             lat:33.7062, lng:-117.7856, rating:4.5, price:2, tags:["vietnamese","casual","date"],  note:"Happy hour is unreal. Beef belly banh mi chao hits every time.",                                            hours:"9am–9/10pm daily"},
+  {id:6,  name:"Yoo's Place",           cuisine:"Korean",                     location:"Irvine",             lat:33.6696, lng:-117.8528, rating:4.1, price:2, tags:["korean","casual"],             note:"Family-owned soul food. Braised short ribs and complimentary cold noodles.",                                hours:"11am–9:30pm daily"},
+  {id:7,  name:"Chiang Rai",            cuisine:"Northern Thai",              location:"Tustin",             lat:33.7454, lng:-117.8176, rating:4.3, price:2, tags:["thai","casual","date"],        note:"Soft-shell crab curry, raw crab papaya salad. Not your average Thai.",                                      hours:"Tue–Sun 11:30am–9pm"},
+  {id:8,  name:"Hanuman",               cuisine:"Thai",                       location:"Orange",             lat:33.7875, lng:-117.8366, rating:4.9, price:2, tags:["thai","date","splurge"],       note:"4.9 stars. Chef Jenny's crying tiger is art. Don't sleep on it.",                                          hours:"Mon–Sat 3pm–10pm"},
+  {id:9,  name:"Chaak",                 cuisine:"Yucatan Mexican",            location:"Tustin",             lat:33.7438, lng:-117.8234, rating:4.6, price:2, tags:["date","splurge"],              note:"The pulpo, chayote, and Mexican wine list are a top-5 OC experience.",                                      hours:"Tue–Sun dinner, Fri–Sun lunch"},
+  {id:10, name:"Mario's Butcher Shop",  cuisine:"Sandwiches & Butcher",       location:"Newport Beach",      lat:33.6583, lng:-117.8674, rating:4.5, price:2, tags:["casual"],                     note:"The steak sandwich is the one. Beef tallow fries seal the deal.",                                           hours:"Mon–Sat 8am–6pm, Sun closes 4pm"},
+  {id:11, name:"Little Billy's",        cuisine:"Breakfast & Lunch",          location:"Newport Beach",      lat:33.6208, lng:-117.9226, rating:4.9, price:2, tags:["casual"],                     note:"4.9 stars. Cinnamon billycakes and buttermilk pancakes. Go early.",                                         hours:"Daily 8am–2pm"},
+  {id:12, name:"The Chicken Shop",      cuisine:"Lebanese-Aussie Rotisserie", location:"Newport Beach",      lat:33.6289, lng:-117.9062, rating:4.8, price:2, tags:["casual"],                     note:"The OG wrap will ruin all other wraps. Za'atar fries are addicting.",                                       hours:"Daily 11am–9pm"},
+  {id:13, name:"Folks",                 cuisine:"Pizza & Wine Bar",           location:"Costa Mesa",         lat:33.6782, lng:-117.8865, rating:4.3, price:2, tags:["pizza","date","casual"],       note:"The Camp. Sourdough bread service alone is worth the reservation.",                                         hours:"Mon–Thu 4pm+, Fri 3pm+, Sat–Sun noon+"},
+  {id:14, name:"Afuri",                 cuisine:"Yuzu Ramen",                 location:"Costa Mesa",         lat:33.6818, lng:-117.8866, rating:4.4, price:2, tags:["japanese","casual"],          note:"Yuzu shio is bright and clean. Tsukemen for the full dipping experience.",                                  hours:"Daily 11am–2:30pm & 5–11pm"},
+  {id:15, name:"Marché Moderne",        cuisine:"French",                     location:"Newport Beach",      lat:33.5709, lng:-117.8335, rating:4.5, price:3, tags:["splurge","date"],              note:"OC's best French. Duck confit, Wagyu carpaccio with crab, Napoleon dessert.",                               hours:"Wed–Sun 5pm–10pm"},
+  {id:16, name:"Vaca",                  cuisine:"Spanish Tapas",              location:"Costa Mesa",         lat:33.6922, lng:-117.8843, rating:4.4, price:3, tags:["splurge","date"],              note:"The seafood paella and Basque cheesecake are a two-punch closer.",                                          hours:"Daily 5pm (Sun 4:30pm)"},
+  {id:17, name:"Oshima",                cuisine:"Omakase Sushi",              location:"Orange",             lat:33.8206, lng:-117.8367, rating:4.5, price:3, tags:["japanese","splurge","date"],  note:"Best value omakase in OC. ~$75 for 10 pieces that melt in your mouth.",                                    hours:"Tue–Fri lunch + dinner, Sat–Sun dinner only"},
+  {id:18, name:"MoRanGak",              cuisine:"Korean BBQ",                 location:"Garden Grove",       lat:33.7743, lng:-117.9643, rating:4.5, price:2, tags:["korean","casual","date"],      note:"Yelp OC top 6. Marinated short ribs, deep banchan, the whole ritual.",                                     hours:"Tue–Sun 11am–9:30pm"},
+  {id:19, name:"Vox Kitchen",           cuisine:"Vietnamese-Peruvian Fusion", location:"Fountain Valley",   lat:33.7275, lng:-117.9561, rating:4.6, price:2, tags:["casual","date"],               note:"Garlic butter noodles with filet mignon. Kei Concepts magic.",                                              hours:"Daily 10am–9/10pm"},
+  {id:20, name:"Ini Ristorante",        cuisine:"Italian-Japanese Fusion",    location:"Fountain Valley",   lat:33.7283, lng:-117.9551, rating:4.5, price:2, tags:["casual","date"],               note:"Mentaiko pizza, miso carbonara. The tree in the middle. Rotating menu.",                                    hours:"Daily 11am–10pm (Sat–Sun from 10am)"},
+  {id:21, name:"Mayfield",              cuisine:"California-Mediterranean",   location:"San Juan Capistrano",lat:33.5014, lng:-117.6632, rating:4.5, price:3, tags:["date","splurge"],              note:"Dip sampler with challah bread is the move. Beautiful tiles, great cocktails.",                             hours:"Mon–Tue 5pm+, Wed–Sun 10am+"},
+  {id:22, name:"ARC",                   cuisine:"American Wood-Fired",        location:"Costa Mesa",         lat:33.6951, lng:-117.9254, rating:4.4, price:3, tags:["date","splurge"],              note:"Dark, moody, wood-fired everything. Charcoal pork and broccolini.",                                         hours:"Daily 4pm–11pm"},
+  {id:23, name:"Bear Flag Fish Co.",    cuisine:"Fresh Fish & Tacos",         location:"Newport Beach",      lat:33.6179, lng:-117.9289, rating:4.5, price:2, tags:["casual"],                     note:"The original Via Lido location. Bear Flag Burrito and the ahi bowl. Classic OC.",                          hours:"Daily 11am–8/9pm"},
+  {id:24, name:"Tsuruhashi",            cuisine:"Japanese BBQ",               location:"Fountain Valley",   lat:33.6899, lng:-117.9533, rating:4.6, price:3, tags:["japanese","date","splurge"],   note:"Wagyu experience is mandatory. Order the steak tartare and A5 side-by-side.",                              hours:"Daily 5pm–11:30pm"},
+  {id:25, name:"Anjin",                 cuisine:"Japanese BBQ",               location:"Costa Mesa",         lat:33.6818, lng:-117.8866, rating:4.5, price:3, tags:["japanese","date","splurge"],  note:"South Coast Plaza adjacent. Open until 1am — rare for OC. Great late-night grill.",                       hours:"Daily 5pm–1am"},
+  {id:26, name:"Com Tam Thanh",         cuisine:"Vietnamese Broken Rice",     location:"Westminster",        lat:33.7442, lng:-117.9569, rating:4.2, price:1, tags:["vietnamese","casual"],         note:"Cash only. Broken rice plates are iconic — grilled pork chop, egg, bi, cha.",                              hours:"9am–8:30pm (Wed closed)"},
+  {id:27, name:"Pho 79",                cuisine:"Vietnamese Pho",             location:"Garden Grove",       lat:33.7524, lng:-117.9558, rating:4.5, price:1, tags:["vietnamese","casual"],         note:"Cash only. Broth that reminds you why pho exists. Crispy chicken with garlic butter is slept on.",         hours:"7am–9pm (Tue closed)"},
+  {id:28, name:"Brodard",               cuisine:"Vietnamese",                 location:"Garden Grove",       lat:33.7663, lng:-117.9706, rating:4.5, price:2, tags:["vietnamese","casual","date"],  note:"The spring rolls are legend. Duck buns, coconut shrimp noodles. Beautiful dining room.",                   hours:"Daily 10:30am–9:30/10pm"},
+  {id:29, name:"Habana",                cuisine:"Cuban",                      location:"Costa Mesa",         lat:33.6775, lng:-117.8857, rating:4.5, price:3, tags:["date","splurge"],              note:"Ropa vieja, empanadas, and mojitos in a gorgeous patio setting. A full vibe.",                              hours:"Daily 11:30am–10pm/midnight"},
+  {id:30, name:"Mint Restaurant",       cuisine:"Indian & Pakistani",         location:"Laguna Hills",       lat:33.5934, lng:-117.6994, rating:4.5, price:2, tags:["casual","date"],               note:"Best chicken karahi in the 949. Halal, tandoor on-site, BYOB-friendly.",                                   hours:"Mon–Thu 4pm+, Fri–Sun 2pm+"},
+  {id:31, name:"Tacos Los Cholos",      cuisine:"Mexican Tacos",              location:"Anaheim",            lat:33.8307, lng:-117.8897, rating:4.5, price:2, tags:["casual"],                     note:"Ribeye and arrachera tacos loaded to the edge. Salsa bar is a flex. Open late.",                           hours:"Daily 11am–midnight (Sun closes 10pm)"},
+  {id:32, name:"Nick's",                cuisine:"American Coastal",           location:"Laguna Beach",       lat:33.5414, lng:-117.7824, rating:4.7, price:2, tags:["casual","date"],               note:"4.7 stars on PCH. San Francisco cioppino and butter cake dessert. That's the order.",                      hours:"Mon–Fri 11am+, Sat–Sun 8:30am+"},
+  {id:33, name:"Ocean's 48",            cuisine:"Steak & Seafood",            location:"Newport Beach",      lat:33.6131, lng:-117.8749, rating:4.4, price:3, tags:["splurge","date"],              note:"Fashion Island adjacent. Pool-side glow, wagyu, king crab mac & cheese.",                                  hours:"Daily 4pm–10/10:45pm"},
+  {id:34, name:"Five Crowns",           cuisine:"Prime Rib & British",        location:"Corona del Mar",     lat:33.5935, lng:-117.8670, rating:4.5, price:3, tags:["splurge","date"],              note:"OC's most storied dining room. Prime rib, Yorkshire pudding, banana pudding. An institution.",              hours:"Daily 4:30pm–9/9:30pm"},
+];
+
+let activeFilter = 'all';
+let map, markers = [];
+
+function priceTag(p) {
+  if (p===1) return '<span class="tag tp1">$</span>';
+  if (p===2) return '<span class="tag tp2">$$</span>';
+  if (p===3) return '<span class="tag tp3">$$$</span>';
+  return '';
+}
+
+function occasionTags(r) {
+  let t = '';
+  if (r.tags.includes('date'))   t += '<span class="tag to">date night</span>';
+  if (r.tags.includes('splurge'))t += '<span class="tag tv">splurge</span>';
+  return t;
+}
+
+function renderCards(filter) {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  const list = filter === 'all' ? R : R.filter(r => r.tags.includes(filter));
+  document.getElementById('count').textContent =
+    filter === 'all' ? 'Showing all 34 spots' : `Showing ${list.length} spot${list.length!==1?'s':''}`;
+
+  if (!list.length) {
+    grid.innerHTML = '<div class="no-results">No spots match this filter.</div>';
+    updateMarkers(filter);
+    return;
+  }
+
+  list.forEach(r => {
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.innerHTML = `
+      <div class="card-header">
+        <div class="card-name">${r.name}</div>
+        <div class="card-rating">${r.rating ? '★ ' + r.rating : 'new'}</div>
+      </div>
+      <div class="card-cuisine">${r.cuisine}</div>
+      <div class="card-location">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+        ${r.location}
+      </div>
+      <div class="card-note">${r.note}</div>
+      <div class="card-hours">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        ${r.hours}
+      </div>
+      <div class="tags">${priceTag(r.price)}${occasionTags(r)}</div>
+    `;
+    c.addEventListener('click', () => {
+      if (map) {
+        map.flyTo([r.lat, r.lng], 15, { duration: 0.8 });
+        const m = markers.find(x => x.rid === r.id);
+        if (m) m.openPopup();
+        document.querySelector('.map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    grid.appendChild(c);
+  });
+
+  updateMarkers(filter);
+}
+
+function updateMarkers(filter) {
+  if (!map) return;
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  const list = filter === 'all' ? R : R.filter(r => r.tags.includes(filter));
+
+  list.forEach(r => {
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="width:30px;height:30px;background:#1a1a18;border-radius:50%;border:2.5px solid white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:white;font-family:'DM Sans',sans-serif;box-shadow:0 2px 6px rgba(0,0,0,0.25);">${r.rating || '★'}</div>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15]
+    });
+    const m = L.marker([r.lat, r.lng], { icon });
+    m.rid = r.id;
+    m.bindPopup(`
+      <div style="font-family:'DM Sans',sans-serif;min-width:170px;max-width:220px;">
+        <div style="font-weight:500;font-size:13px;margin-bottom:3px;color:#1a1a18;">${r.name}</div>
+        <div style="font-size:11px;color:#888;margin-bottom:5px;">${r.cuisine} &middot; ${r.location}</div>
+        <div style="font-size:12px;color:#555;line-height:1.45;">${r.note}</div>
+      </div>
+    `, { maxWidth: 230 });
+    m.addTo(map);
+    markers.push(m);
+  });
+
+  if (list.length > 0 && filter !== 'all') {
+    map.fitBounds(L.featureGroup(markers).getBounds().pad(0.2));
+  } else {
+    map.setView([33.68, -117.87], 10);
+  }
+}
+
+document.getElementById('fb').addEventListener('click', e => {
+  const btn = e.target.closest('.fbtn');
+  if (!btn) return;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeFilter = btn.dataset.filter;
+  renderCards(activeFilter);
+});
+
+// Init map
+const mapEl = document.getElementById('map');
+map = L.map(mapEl, {
+  center: [33.68, -117.87],
+  zoom: 10,
+  zoomControl: true,
+  scrollWheelZoom: true
+});
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a>, &copy; <a href="https://carto.com/">CartoDB</a>',
+  subdomains: 'abcd',
+  maxZoom: 19
+}).addTo(map);
+
+renderCards('all');
+</script>
+</body>
+</html>
